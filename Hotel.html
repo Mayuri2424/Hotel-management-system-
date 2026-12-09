@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Hotel Management System</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:#f3f5f9;color:#263248}
+.sidebar{width:240px;height:100vh;background:#142238;color:white;position:fixed;padding:25px 15px}
+.logo{font-size:22px;font-weight:bold;color:#e8b85c;margin-bottom:30px}
+.sidebar button{display:block;width:100%;padding:14px;border:0;background:transparent;color:white;text-align:left;cursor:pointer;border-radius:8px;margin:5px 0}
+.sidebar button:hover,.sidebar button.active{background:#304866;color:#e8b85c}
+.main{margin-left:240px;padding:25px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.page{display:none}.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:25px}
+.card,.panel{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #00000008;margin-bottom:20px}
+.card{border-left:4px solid #e8b85c}
+.card p{color:#777}.card h2{margin-top:12px;color:#142238}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+th{background:#f5f7fa}
+.panel{overflow-x:auto}
+.primary{background:#142f50;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer}
+.danger{background:#dc3545;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+.small{background:#e8b85c;color:#142238;border:0;padding:7px 10px;border-radius:5px;cursor:pointer;margin:2px}
+.status{padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.Available,.CheckedOut{background:#dcfce7;color:#15803d}
+.Reserved,.Booked{background:#fef3c7;color:#a16207}
+.Occupied,.CheckedIn{background:#dbeafe;color:#1d4ed8}
+.Cancelled{background:#fee2e2;color:#b91c1c}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+input,select{padding:11px;border:1px solid #ddd;border-radius:7px;max-width:100%}
+.controls input{width:260px}
+.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
+.room{padding:20px;background:#f8fafc;border:1px solid #ddd;border-radius:10px}
+.room h3{margin-bottom:10px}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;justify-content:center;align-items:center;padding:15px}
+.modal-content{background:white;padding:25px;border-radius:12px;width:100%;max-width:550px;max-height:90vh;overflow:auto}
+.modal-header{display:flex;justify-content:space-between;margin-bottom:20px}
+.close{border:0;background:none;font-size:25px;cursor:pointer}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.form-group{margin-bottom:15px}
+.form-group label{display:block;margin-bottom:7px;font-weight:600}
+.form-group input,.form-group select{width:100%}
+.report{background:#142238;color:white;padding:25px;border-radius:12px}
+.report h2{color:#e8b85c}
+.bar{height:12px;background:#ddd;border-radius:10px;margin:15px 0;overflow:hidden}
+.bar div{height:100%;background:#e8b85c}
+#toast{display:none;position:fixed;bottom:20px;right:20px;background:#142238;color:white;padding:14px;border-radius:8px;z-index:20}
+@media(max-width:750px){
+.sidebar{width:100%;height:auto;position:relative;padding:12px}
+.logo{margin-bottom:10px}
+.sidebar button{display:inline-block;width:auto;padding:9px;font-size:12px}
+.main{margin-left:0;padding:15px}
+.form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+<div class="logo">✦ GRAND HOTEL</div>
+<button class="active" onclick="showPage('dashboard',this)">▦ Dashboard</button>
+<button onclick="showPage('rooms',this)">▣ Rooms</button>
+<button onclick="showPage('bookings',this)">▤ Bookings</button>
+<button onclick="showPage('customers',this)">♙ Customers</button>
+<button onclick="showPage('billing',this)">₹ Billing</button>
+<button onclick="showPage('reports',this)">▥ Reports</button>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+<div>
+<h2 id="pageTitle">Dashboard Overview</h2>
+<p>Welcome to Hotel Management System</p>
+</div>
+<div>👤 Administrator</div>
+</header>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page active">
+<div class="cards">
+<div class="card"><p>Total Rooms</p><h2 id="totalRooms">0</h2></div>
+<div class="card"><p>Available Rooms</p><h2 id="availableRooms">0</h2></div>
+<div class="card"><p>Active Bookings</p><h2 id="activeBookings">0</h2></div>
+<div class="card"><p>Total Revenue</p><h2 id="revenue">₹0</h2></div>
+</div>
+<div class="panel">
+<h3>Recent Bookings</h3><br>
+<table>
+<thead><tr><th>ID</th><th>Customer</th><th>Room</th><th>Check-in</th><th>Status</th></tr></thead>
+<tbody id="recentBookings"></tbody>
+</table>
+</div>
+</section>
+
+<!-- ROOMS -->
+<section id="rooms" class="page">
+<div class="panel">
+<h3>Room Management</h3><br>
+<div class="room-grid" id="roomGrid"></div>
+</div>
+</section>
+
+<!-- BOOKINGS -->
+<section id="bookings" class="page">
+<div class="panel">
+<div class="controls">
+<input id="bookingSearch" placeholder="Search booking..." oninput="renderBookings()">
+<select id="statusFilter" onchange="renderBookings()">
+<option value="">All Status</option>
+<option>Reserved</option><option>CheckedIn</option>
+<option>CheckedOut</option><option>Cancelled</option>
+</select>
+<button class="primary" onclick="openModal()">+ New Booking</button>
+</div>
+<table>
+<thead><tr><th>ID</th><th>Customer</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="bookingTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- CUSTOMERS -->
+<section id="customers" class="page">
+<div class="panel">
+<h3>Customer Management</h3><br>
+<div class="controls">
+<input id="customerSearch" placeholder="Search customer..." oninput="renderCustomers()">
+<button class="primary" onclick="addCustomer()">+ Add Customer</button>
+</div>
+<table>
+<thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead>
+<tbody id="customerTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- BILLING -->
+<section id="billing" class="page">
+<div class="panel">
+<h3>Billing and Payments</h3><br>
+<table>
+<thead><tr><th>Booking ID</th><th>Customer</th><th>Room</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="billingTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page">
+<div class="report">
+<h2>Hotel Business Report</h2><br>
+<p>Total Revenue</p>
+<h1 id="reportRevenue">₹0</h1><br>
+<p>Room Occupancy Rate</p>
+<div class="bar"><div id="occupancyBar" style="width:0%"></div></div>
+<h3 id="occupancyText">0% Occupancy</h3><br>
+<p>Total Customers: <b id="reportCustomers">0</b></p>
+<p>Total Bookings: <b id="reportBookings">0</b></p><br>
+<button class="primary" onclick="window.print()">Print Report</button>
+</div>
+</section>
+
+</main>
+
+<!-- BOOKING MODAL -->
+<div class="modal" id="bookingModal">
+<div class="modal-content">
+<div class="modal-header">
+<h2>New Booking</h2>
+<button class="close" onclick="closeModal()">×</button>
+</div>
+<form id="bookingForm">
+<div class="form-grid">
+<div class="form-group"><label>Customer Name</label><input id="customerName" required></div>
+<div class="form-group"><label>Email</label><input type="email" id="email" required></div>
+<div class="form-group"><label>Phone</label><input type="tel" id="phone" pattern="[0-9]{10}" required></div>
+<div class="form-group"><label>Select Room</label><select id="roomNumber" required></select></div>
+<div class="form-group"><label>Check-in</label><input type="date" id="checkin" required></div>
+<div class="form-group"><label>Check-out</label><input type="date" id="checkout" required></div>
+</div>
+<div class="form-group">
+<label>Payment Method</label>
+<select id="paymentMethod"><option>Cash</option><option>UPI</option><option>Credit Card</option><option>Debit Card</option></select>
+</div>
+<h3 id="billPreview">Estimated Bill: ₹0</h3><br>
+<button class="primary" type="submit">Confirm Booking</button>
+<button class="danger" type="button" onclick="closeModal()">Cancel</button>
+</form>
+</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+// DATABASE
+const defaultRooms=Array.from({length:12},(_,i)=>({
+number:101+i,
+type:i<4?"Standard":i<8?"Deluxe":"Suite",
+price:i<4?1500:i<8?2500:4000,
+status:"Available"
+}));
+
+let rooms=JSON.parse(localStorage.getItem("hotelRooms"))||defaultRooms;
+let bookings=JSON.parse(localStorage.getItem("hotelBookings"))||[];
+let customers=JSON.parse(localStorage.getItem("hotelCustomers"))||[];
+
+function saveData(){
+localStorage.setItem("hotelRooms",JSON.stringify(rooms));
+localStorage.setItem("hotelBookings",JSON.stringify(bookings));
+localStorage.setItem("hotelCustomers",JSON.stringify(customers));
+}
+
+function toast(msg){
+let t=document.getElementById("toast");
+t.innerText=msg;t.style.display="block";
+setTimeout(()=>t.style.display="none",2500);
+}
+
+function showPage(page,btn){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(page).classList.add("active");
+document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+let titles={dashboard:"Dashboard Overview",rooms:"Room Management",bookings:"Hotel Bookings",customers:"Customer Management",billing:"Billing Management",reports:"Hotel Reports"};
+document.getElementById("pageTitle").innerText=titles[page];
+refresh();
+}
+
+function daysBetween(a,b){
+return Math.ceil((new Date(b)-new Date(a))/86400000);
+}
+
+function getAmount(room,a,b){
+return room.price*daysBetween(a,b);
+}
+
+// ROOMS
+function renderRooms(){
+document.getElementById("roomGrid").innerHTML=rooms.map(r=>`
+<div class="room">
+<h3>Room ${r.number}</h3>
+<p>Type: ${r.type}</p>
+<p>Price: ₹${r.price}/night</p><br>
+<span class="status ${r.status}">${r.status}</span>
+</div>`).join("");
+
+document.getElementById("roomNumber").innerHTML=
+'<option value="">Select Room</option>'+
+rooms.filter(r=>r.status==="Available").map(r=>
+`<option value="${r.number}">${r.number} - ${r.type} - ₹${r.price}</option>`).join("");
+}
+
+// BOOKINGS
+function renderBookings(){
+let s=document.getElementById("bookingSearch").value.toLowerCase();
+let f=document.getElementById("statusFilter").value;
+let data=bookings.filter(b=>
+(b.name.toLowerCase().includes(s)||b.id.toLowerCase().includes(s))&&(!f||b.status===f)
+);
+
+document.getElementById("bookingTable").innerHTML=data.map(b=>`
+<tr>
+<td>${b.id}</td><td>${b.name}</td><td>${b.room}</td>
+<td>${b.checkin}</td><td>${b.checkout}</td>
+<td>₹${b.amount}</td>
+<td><span class="status ${b.status}">${b.status}</span></td>
+<td>
+${b.status==="Reserved"?`<button class="small" onclick="checkIn('${b.id}')">Check-in</button>`:""}
+${b.status==="CheckedIn"?`<button class="small" onclick="checkOut('${b.id}')">Check-out</button>`:""}
+${["Reserved","CheckedIn"].includes(b.status)?`<button class="danger" onclick="cancelBooking('${b.id}')">Cancel</button>`:""}
+</td>
+</tr>`).join("");
+}
+
+// CUSTOMERS
+function renderCustomers(){
+let s=document.getElementById("customerSearch").value.toLowerCase();
+document.getElementById("customerTable").innerHTML=customers.filter(c=>
+c.name.toLowerCase().includes(s)||c.email.toLowerCase().includes(s)
+).map(c=>`
+<tr><td>${c.id}</td><td>${c.name}</td><td>${c.email}</td><td>${c.phone}</td></tr>
+`).join("");
+}
+
+function addCustomer(){
+let name=prompt("Enter customer name:");
+if(!name||!name.trim())return;
+let email=prompt("Enter customer email:")||"Not provided";
+let phone=prompt("Enter customer phone:")||"Not provided";
+customers.push({id:"C"+Date.now(),name:name.trim(),email,phone});
+saveData();refresh();toast("Customer added successfully!");
+}
+
+// BILLING
+function renderBilling(){
+document.getElementById("billingTable").innerHTML=bookings.map(b=>`
+<tr>
+<td>${b.id}</td><td>${b.name}</td><td>${b.room}</td>
+<td>₹${b.amount}</td>
+<td>${b.paid?"Paid":"Pending"}</td>
+<td>${!b.paid&&b.status!=="Cancelled"?`<button class="small" onclick="payBill('${b.id}')">Pay Now</button>`:"—"}</td>
+</tr>`).join("");
+}
+
+function payBill(id){
+let b=bookings.find(x=>x.id===id);
+if(!b)return;
+if(b.paid)return toast("Bill already paid");
+b.paid=true;
+saveData();refresh();toast("Payment completed!");
+}
+
+// BOOKING FORM
+function openModal(){
+renderRooms();
+document.getElementById("bookingModal").style.display="flex";
+}
+
+function closeModal(){
+document.getElementById("bookingModal").style.display="none";
+}
+
+document.getElementById("bookingForm").addEventListener("input",()=>{
+let room=rooms.find(r=>r.number==document.getElementById("roomNumber").value);
+let a=document.getElementById("checkin").value;
+let b=document.getElementById("checkout").value;
+let days=daysBetween(a,b);
+document.getElementById("billPreview").innerText=
+"Estimated Bill: ₹"+(room&&days>0?getAmount(room,a,b):0);
+});
+
+document.getElementById("bookingForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+let name=document.getElementById("customerName").value.trim();
+let email=document.getElementById("email").value.trim();
+let phone=document.getElementById("phone").value;
+let room=rooms.find(r=>r.number==document.getElementById("roomNumber").value);
+let a=document.getElementById("checkin").value;
+let b=document.getElementById("checkout").value;
+
+if(!room||room.status!=="Available")return toast("Room not available");
+if(!name||!email)return toast("Enter customer details");
+if(daysBetween(a,b)<=0)return toast("Invalid check-in/check-out dates");
+
+let id="B"+Date.now();
+let booking={
+id,name,email,phone,
+room:room.number,
+checkin:a,checkout:b,
+amount:getAmount(room,a,b),
+method:document.getElementById("paymentMethod").value,
+status:"Reserved",paid:false
+};
+
+bookings.push(booking);
+customers.push({id:"C"+Date.now(),name,email,phone});
+room.status="Booked";
+
+saveData();
+closeModal();
+e.target.reset();
+refresh();
+toast("Booking confirmed successfully!");
+});
+
+// CHECK-IN
+function checkIn(id){
+let b=bookings.find(x=>x.id===id);
+if(!b)return;
+let room=rooms.find(r=>r.number===b.room);
+if(!room||room.status!=="Booked")return toast("Room unavailable");
+b.status="CheckedIn";
+room.status="Occupied";
+saveData();refresh();toast("Customer checked in!");
+}
+
+// CHECK-OUT
+function checkOut(id){
+let b=bookings.find(x=>x.id===id);
+if(!b)return;
+b.status="CheckedOut";
+let room=rooms.find(r=>r.number===b.room);
+if(room)room.status="Available";
+saveData();refresh();toast("Customer checked out!");
+}
+
+// CANCEL BOOKING
+function cancelBooking(id){
+if(!confirm("Are you sure you want to cancel this booking?"))return;
+let b=bookings.find(x=>x.id===id);
+if(!b)return;
+b.status="Cancelled";
+let room=rooms.find(r=>r.number===b.room);
+if(room)room.status="Available";
+saveData();refresh();toast("Booking cancelled!");
+}
+
+// DASHBOARD
+function renderDashboard(){
+let active=bookings.filter(b=>["Reserved","CheckedIn"].includes(b.status));
+let revenue=bookings.filter(b=>b.paid).reduce((sum,b)=>sum+b.amount,0);
+let available=rooms.filter(r=>r.status==="Available").length;
+
+document.getElementById("totalRooms").innerText=rooms.length;
+document.getElementById("availableRooms").innerText=available;
+document.getElementById("activeBookings").innerText=active.length;
+document.getElementById("revenue").innerText="₹"+revenue;
+
+document.getElementById("recentBookings").innerHTML=
+bookings.slice(-5).reverse().map(b=>`
+<tr><td>${b.id}</td><td>${b.name}</td><td>${b.room}</td><td>${b.checkin}</td><td>${b.status}</td></tr>
+`).join("");
+}
+
+// REPORTS
+function renderReports(){
+let revenue=bookings.filter(b=>b.paid).reduce((s,b)=>s+b.amount,0);
+let occupied=rooms.filter(r=>r.status==="Occupied").length;
+let rate=rooms.length?Math.round(occupied/rooms.length*100):0;
+
+document.getElementById("reportRevenue").innerText="₹"+revenue;
+document.getElementById("occupancyBar").style.width=rate+"%";
+document.getElementById("occupancyText").innerText=rate+"% Occupancy";
+document.getElementById("reportCustomers").innerText=customers.length;
+document.getElementById("reportBookings").innerText=bookings.length;
+}
+
+// REFRESH ALL
+function refresh(){
+renderRooms();
+renderBookings();
+renderCustomers();
+renderBilling();
+renderDashboard();
+renderReports();
+}
+
+refresh();
+
+</script>
+</body>
+</html>
